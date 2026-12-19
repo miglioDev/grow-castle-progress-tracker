@@ -7,11 +7,12 @@
 extern "C" {
 #endif
 
+// gold is long double: it goes beyond the exact range of double.
 typedef struct {
-    double investment_gold;
-    double investment_percent;
-    double cost_to_target_now;
-    double cost_to_target_next_period;
+    long double investment_gold;
+    long double investment_percent;
+    long double cost_to_target_now;
+    long double cost_to_target_next_period;
 } InvestmentMetrics;
 
 typedef enum {
@@ -22,39 +23,65 @@ typedef enum {
     GOLD_POWER_INVALID_SEASON_INCOME,
     GOLD_POWER_INVALID_SAVED_GOLD,
     GOLD_POWER_INVALID_TARGET_GOLD,
+    GOLD_POWER_INVALID_SAVED_TAB_HOURS,
     GOLD_POWER_CALCULATION_OVERFLOW
 } GoldPowerStatus;
 
 typedef struct {
-    double wave;
-    double waves_per_hour;
-    double total_investment_gold;
-    double gold_per_season;
+    long double wave;
+    long double waves_per_season;
+    long double total_investment_gold;
+    long double gold_per_season;
     int has_saved_gold;
-    double saved_gold;
+    long double saved_gold;
     int has_target_gold;
-    double target_gold;
+    long double target_gold;
+    int has_saved_tab_hours;
+    long double saved_tab_hours;
+    long double rwph;
 } GoldPowerInput;
 
 typedef struct {
-    double current_power;
-    double future_power_without_spending;
-    double power_loss_per_season;
-    double power_gain;
-    double power_loss_percent;
-    double power_gain_percent;
+    long double current_power;
+    long double future_power_without_spending;
+    long double power_loss_per_season;
+    long double power_gain;
+    long double max_power;
+    long double max_power_gold_gap;
+    long double power_loss_percent;
+    long double power_gain_percent;
     int has_power_with_saved_gold;
-    double power_with_saved_gold;
+    long double power_with_saved_gold;
     int has_saved_gold_gap;
-    double saved_gold_gap;
+    long double saved_gold_gap;
+    long double saved_tab_gold;
     int has_target_power;
-    double target_power;
+    long double target_power;
     int has_target_gold_gap;
-    double target_gold_gap;
+    long double target_gold_gap;
 } GoldPowerMetrics;
+
+typedef struct {
+    UnitType unit_type;
+    long long level;
+    double target_ratio;
+} UnitTarget;
+
+typedef struct {
+    long double total_investment;
+    long double cost_to_target_now;
+    long double maintenance_cost;
+    long double desired_gold;
+} RatioCostTotals;
 
 InvestmentMetrics calculate_investment_metrics(UnitType unit_type, long long current_level,
     double target_ratio, long long current_wave, double pace_wph, double hours_in_period);
+InvestmentMetrics calculate_investment_metrics_at_wave(UnitType unit_type, long long current_level,
+    double target_ratio, long double current_wave, long double projected_wave);
+int calculate_ratio_cost_totals(const UnitTarget *units, int count, long double wave,
+    long double season_pace, RatioCostTotals *totals);
+// positive = the income covers the maintenance cost.
+long double calculate_season_balance(long double income_per_season, long double maintenance_cost);
 void calculate_investment_percentages(InvestmentMetrics *metrics, int count);
 GoldPowerStatus calculate_gold_power_metrics(const GoldPowerInput *input, GoldPowerMetrics *metrics);
 

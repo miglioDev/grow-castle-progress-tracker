@@ -16,13 +16,11 @@
 *.gch
 *.pch
 
-# Libraries
+# Libraries and ex
 *.lib
 *.a
 *.la
 *.lo
-
-# Executables
 *.exe
 *.out
 *.app
@@ -48,3 +46,6 @@ imgui.ini
 # Temporary dependency snapshots
 temp_implot_*/
 
+
+# My testing data
+data/

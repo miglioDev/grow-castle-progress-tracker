@@ -4,6 +4,8 @@
 #include "backends/imgui_impl_opengl3.h"
 #include <GLFW/glfw3.h>
 #include "gui.h"
+#include "ui_theme.h"
+#include "ui_icon_font_data.h"
 
 static void glfw_error_callback(int error, const char* description)
 {
@@ -29,12 +31,43 @@ ImFont* GetUiHeroFont()
     return g_ui_hero_font;
 }
 
+static void merge_icon_font(ImGuiIO& io, float size)
+{
+    ImFontConfig config;
+    config.MergeMode = true;
+    config.FontDataOwnedByAtlas = false;
+    config.PixelSnapH = true;
+    config.GlyphMinAdvanceX = size * 1.1f;
+    config.GlyphOffset = ImVec2(0.0f, size * 0.02f);
+    io.Fonts->AddFontFromMemoryTTF(
+        const_cast<unsigned char*>(kUiIconFontData),
+        static_cast<int>(kUiIconFontDataSize),
+        size * 0.86f,
+        &config);
+}
+
+static ImFont* add_text_font(ImGuiIO& io, const char* path, float size)
+{
+    static const ImWchar digit_ranges[] = {'0', '9', 0};
+    ImFontConfig text_config;
+    text_config.GlyphExcludeRanges = digit_ranges;
+    ImFont* font = io.Fonts->AddFontFromFileTTF(path, size, &text_config);
+    if (font == NULL) {
+        return NULL;
+    }
+    ImFontConfig digit_config;
+    digit_config.MergeMode = true;
+    digit_config.GlyphRanges = digit_ranges;
+    io.Fonts->AddFontFromFileTTF(path, size * kUiNumberScale, &digit_config);
+    return font;
+}
+
 static void configure_ui_scale(ImGuiIO& io)
 {
-    constexpr float ui_scale = 1.35f;
-    constexpr float font_size = 24.0f;
-    constexpr float header_font_size = 29.0f;
-    constexpr float hero_font_size = 38.0f;
+    constexpr float ui_scale = kUiBaseScale;
+    constexpr float font_size = kUiBodyFontSize;
+    constexpr float header_font_size = kUiHeadingFontSize;
+    constexpr float hero_font_size = kUiHeroFontSize;
     const char* regular_font_paths[] = {
 #ifdef _WIN32
         "C:/Windows/Fonts/segoeui.ttf",
@@ -58,7 +91,7 @@ static void configure_ui_scale(ImGuiIO& io)
 
     ImFont* regular_font = NULL;
     for (int i = 0; regular_font_paths[i] != NULL && regular_font == NULL; ++i) {
-        regular_font = io.Fonts->AddFontFromFileTTF(regular_font_paths[i], font_size);
+        regular_font = add_text_font(io, regular_font_paths[i], font_size);
     }
 
     if (regular_font == NULL) {
@@ -66,9 +99,13 @@ static void configure_ui_scale(ImGuiIO& io)
         fallback_config.SizePixels = font_size;
         regular_font = io.Fonts->AddFontDefault(&fallback_config);
     }
+    merge_icon_font(io, font_size);
 
     for (int i = 0; bold_font_paths[i] != NULL && g_ui_bold_font == NULL; ++i) {
-        g_ui_bold_font = io.Fonts->AddFontFromFileTTF(bold_font_paths[i], font_size);
+        g_ui_bold_font = add_text_font(io, bold_font_paths[i], font_size);
+    }
+    if (g_ui_bold_font != NULL) {
+        merge_icon_font(io, font_size);
     }
 
     if (g_ui_bold_font == NULL) {
@@ -85,6 +122,8 @@ static void configure_ui_scale(ImGuiIO& io)
     }
     if (g_ui_header_font == NULL) {
         g_ui_header_font = g_ui_bold_font;
+    } else {
+        merge_icon_font(io, header_font_size);
     }
 
     for (int i = 0; bold_font_paths[i] != NULL && g_ui_hero_font == NULL; ++i) {
@@ -97,6 +136,8 @@ static void configure_ui_scale(ImGuiIO& io)
     }
     if (g_ui_hero_font == NULL) {
         g_ui_hero_font = g_ui_header_font;
+    } else {
+        merge_icon_font(io, hero_font_size);
     }
 
     io.FontDefault = regular_font;
@@ -104,55 +145,6 @@ static void configure_ui_scale(ImGuiIO& io)
     style.ScaleAllSizes(ui_scale);
     style.ItemSpacing.y += 2.0f;
     style.FramePadding.y += 1.0f;
-}
-
-static void configure_ui_style()
-{
-    ImGuiStyle& style = ImGui::GetStyle();
-    style.WindowPadding = ImVec2(18.0f, 16.0f);
-    style.FramePadding = ImVec2(10.0f, 7.0f);
-    style.ItemSpacing = ImVec2(10.0f, 8.0f);
-    style.ItemInnerSpacing = ImVec2(8.0f, 6.0f);
-    style.CellPadding = ImVec2(8.0f, 6.0f);
-    style.ScrollbarSize = 16.0f;
-    style.GrabMinSize = 12.0f;
-    style.WindowRounding = 6.0f;
-    style.ChildRounding = 5.0f;
-    style.FrameRounding = 4.0f;
-    style.PopupRounding = 5.0f;
-    style.TabRounding = 6.0f;
-    style.WindowBorderSize = 1.0f;
-    style.ChildBorderSize = 1.0f;
-    style.FrameBorderSize = 1.0f;
-    style.PopupBorderSize = 1.0f;
-
-    ImVec4* colors = style.Colors;
-    colors[ImGuiCol_WindowBg] = ImVec4(0.055f, 0.070f, 0.105f, 1.0f);
-    colors[ImGuiCol_ChildBg] = ImVec4(0.070f, 0.090f, 0.135f, 1.0f);
-    colors[ImGuiCol_PopupBg] = ImVec4(0.075f, 0.095f, 0.145f, 0.98f);
-    colors[ImGuiCol_Border] = ImVec4(0.18f, 0.34f, 0.52f, 0.65f);
-    colors[ImGuiCol_FrameBg] = ImVec4(0.105f, 0.145f, 0.205f, 1.0f);
-    colors[ImGuiCol_FrameBgHovered] = ImVec4(0.14f, 0.24f, 0.36f, 1.0f);
-    colors[ImGuiCol_FrameBgActive] = ImVec4(0.16f, 0.30f, 0.46f, 1.0f);
-    colors[ImGuiCol_TitleBg] = ImVec4(0.045f, 0.070f, 0.115f, 1.0f);
-    colors[ImGuiCol_TitleBgActive] = ImVec4(0.075f, 0.145f, 0.235f, 1.0f);
-    colors[ImGuiCol_Tab] = ImVec4(0.060f, 0.115f, 0.185f, 1.0f);
-    colors[ImGuiCol_TabHovered] = ImVec4(0.11f, 0.28f, 0.46f, 1.0f);
-    colors[ImGuiCol_TabSelected] = ImVec4(0.14f, 0.32f, 0.52f, 1.0f);
-    colors[ImGuiCol_TabSelectedOverline] = ImVec4(0.38f, 0.74f, 1.0f, 1.0f);
-    colors[ImGuiCol_Button] = ImVec4(0.10f, 0.27f, 0.46f, 1.0f);
-    colors[ImGuiCol_ButtonHovered] = ImVec4(0.14f, 0.38f, 0.62f, 1.0f);
-    colors[ImGuiCol_ButtonActive] = ImVec4(0.08f, 0.20f, 0.34f, 1.0f);
-    colors[ImGuiCol_Header] = ImVec4(0.10f, 0.24f, 0.40f, 1.0f);
-    colors[ImGuiCol_HeaderHovered] = ImVec4(0.14f, 0.34f, 0.55f, 1.0f);
-    colors[ImGuiCol_HeaderActive] = ImVec4(0.17f, 0.40f, 0.64f, 1.0f);
-    colors[ImGuiCol_TableHeaderBg] = ImVec4(0.09f, 0.20f, 0.34f, 1.0f);
-    colors[ImGuiCol_TableBorderStrong] = ImVec4(0.20f, 0.38f, 0.58f, 0.85f);
-    colors[ImGuiCol_TableBorderLight] = ImVec4(0.14f, 0.25f, 0.38f, 0.65f);
-    colors[ImGuiCol_TableRowBgAlt] = ImVec4(0.08f, 0.115f, 0.17f, 0.55f);
-    colors[ImGuiCol_CheckMark] = ImVec4(0.35f, 0.72f, 1.0f, 1.0f);
-    colors[ImGuiCol_SliderGrab] = ImVec4(0.25f, 0.58f, 0.88f, 1.0f);
-    colors[ImGuiCol_SliderGrabActive] = ImVec4(0.40f, 0.72f, 1.0f, 1.0f);
 }
 
 int main(int, char**)
@@ -177,7 +169,7 @@ int main(int, char**)
     ImGuiIO& io = ImGui::GetIO();
     configure_ui_scale(io);
     ImGui::StyleColorsDark();
-    configure_ui_style();
+    UiTheme::ConfigureBaseStyle();
 
     ImGui_ImplGlfw_InitForOpenGL(window, true);
     ImGui_ImplOpenGL3_Init(glsl_version);
@@ -195,12 +187,14 @@ int main(int, char**)
         int display_w, display_h;
         glfwGetFramebufferSize(window, &display_w, &display_h);
         glViewport(0, 0, display_w, display_h);
-        glClearColor(0.1f, 0.1f, 0.12f, 1.0f);
+        const ImVec4 background = ImGui::GetStyle().Colors[ImGuiCol_WindowBg];
+        glClearColor(background.x, background.y, background.z, background.w);
         glClear(GL_COLOR_BUFFER_BIT);
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
 
         glfwSwapBuffers(window);
     }
+    SavePendingInputs();
 
     ImGui_ImplOpenGL3_Shutdown();
     ImGui_ImplGlfw_Shutdown();

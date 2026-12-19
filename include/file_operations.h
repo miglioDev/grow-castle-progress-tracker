@@ -8,6 +8,8 @@ extern "C" {
 #include "player_data.h"
 #include "graph.h"
 #include "pace_analysis.h"
+#include "season_analysis.h"
+#include "gpw.h"
 
 // File operation:
 // Save current player record (append). Returns 0 on error.
@@ -28,6 +30,11 @@ int save_custom_heroes(const CustomHero *heroes, int hero_count);
 int delete_custom_hero(int hero_index);
 int save_pace_data(const PaceInputs *inputs);
 int load_pace_data(PaceInputs *inputs);
+int save_season_inputs(const SeasonInputs *inputs);
+int load_season_inputs(SeasonInputs *inputs);
+int save_gpw_samples(const GpwSample *samples, int sample_count);
+// allocates samples_out, returns -1 on error.
+int load_gpw_samples(GpwSample **samples_out);
 
 #ifdef __cplusplus
 }

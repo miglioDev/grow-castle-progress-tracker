@@ -1,7 +1,19 @@
 cmake_minimum_required(VERSION 3.16)
 project(GrowCastleProgressTracker LANGUAGES C CXX)
 
+# optimized build unless another type is requested.
+get_property(IS_MULTI_CONFIG GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
+if (NOT IS_MULTI_CONFIG AND NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
+endif()
+
 set(CMAKE_C_STANDARD 11)
+
+if (MINGW)
+    add_link_options(-static-libgcc -static-libstdc++ -static)
+    # the windows runtime printf does not support long double.
+    add_compile_definitions(__USE_MINGW_ANSI_STDIO=1)
+endif()
 set(CMAKE_CXX_STANDARD 17)
 
 include(FetchContent)
@@ -36,12 +48,20 @@ set(CORE_SOURCES
     ${SRC_DIR}/upgrading.c
     ${SRC_DIR}/investment.c
     ${SRC_DIR}/pace_analysis.c
+    ${SRC_DIR}/season_analysis.c
     ${SRC_DIR}/gpw.c
+    ${SRC_DIR}/settings_store.cpp
+    ${SRC_DIR}/wave_api.cpp
+    ${SRC_DIR}/number_format.cpp
+    ${SRC_DIR}/app_paths.c
+    ${SRC_DIR}/chart_scale.c
 )
 
 set(GUI_SOURCES
     ${SRC_DIR}/main.cpp
     ${SRC_DIR}/gui.cpp
+    ${SRC_DIR}/ui_theme.cpp
+    ${SRC_DIR}/wave_api_client.cpp
 )
 
 add_library(imgui STATIC
@@ -82,7 +102,7 @@ target_link_libraries(${PROJECT_NAME}
 )
 
 if (WIN32)
-    target_link_libraries(${PROJECT_NAME} PRIVATE opengl32)
+    target_link_libraries(${PROJECT_NAME} PRIVATE opengl32 advapi32 winhttp)
 else()
     find_package(OpenGL REQUIRED)
     target_link_libraries(${PROJECT_NAME} PRIVATE OpenGL::GL)
@@ -122,9 +142,23 @@ target_include_directories(gpw_tests
 
 add_test(NAME gpw_tests COMMAND gpw_tests)
 
+add_executable(season_analysis_tests
+    ${SRC_DIR}/season_analysis.c
+    tests/season_analysis_tests.cpp
+)
+
+target_include_directories(season_analysis_tests
+    PRIVATE
+        ${INC_DIR}
+)
+
+add_test(NAME season_analysis_tests COMMAND season_analysis_tests)
+
 add_executable(investment_tests
     ${SRC_DIR}/upgrading.c
     ${SRC_DIR}/investment.c
+    ${SRC_DIR}/season_analysis.c
+    ${SRC_DIR}/player_stats.c
     tests/investment_tests.cpp
 )
 
@@ -135,8 +169,61 @@ target_include_directories(investment_tests
 
 add_test(NAME investment_tests COMMAND investment_tests)
 
+add_executable(number_format_tests
+    ${SRC_DIR}/number_format.cpp
+    tests/number_format_tests.cpp
+)
+
+target_include_directories(number_format_tests
+    PRIVATE
+        ${INC_DIR}
+)
+
+add_test(NAME number_format_tests COMMAND number_format_tests)
+
+add_executable(wave_api_tests
+    ${SRC_DIR}/wave_api.cpp
+    tests/wave_api_tests.cpp
+)
+
+target_include_directories(wave_api_tests
+    PRIVATE
+        ${INC_DIR}
+)
+
+add_test(NAME wave_api_tests COMMAND wave_api_tests)
+
+add_executable(chart_scale_tests
+    ${SRC_DIR}/chart_scale.c
+    tests/chart_scale_tests.cpp
+)
+
+target_include_directories(chart_scale_tests
+    PRIVATE
+        ${INC_DIR}
+)
+
+add_test(NAME chart_scale_tests COMMAND chart_scale_tests)
+
+add_executable(app_paths_tests
+    ${SRC_DIR}/app_paths.c
+    tests/app_paths_tests.cpp
+)
+
+target_include_directories(app_paths_tests
+    PRIVATE
+        ${INC_DIR}
+)
+
+add_test(NAME app_paths_tests COMMAND app_paths_tests)
+
 add_executable(file_operations_tests
+    ${SRC_DIR}/app_paths.c
     ${SRC_DIR}/file_operations.c
+    ${SRC_DIR}/season_analysis.c
+    ${SRC_DIR}/pace_analysis.c
+    ${SRC_DIR}/settings_store.cpp
+    ${SRC_DIR}/wave_api.cpp
     tests/file_operations_tests.cpp
 )
 
@@ -150,7 +237,21 @@ file(MAKE_DIRECTORY ${FILE_OPERATIONS_TEST_DIR})
 add_test(NAME file_operations_tests COMMAND file_operations_tests)
 set_tests_properties(file_operations_tests PROPERTIES WORKING_DIRECTORY ${FILE_OPERATIONS_TEST_DIR})
 
-add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:${PROJECT_NAME}>/data"
-    COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/data" "$<TARGET_FILE_DIR:${PROJECT_NAME}>/data"
+# release builds define ndebug, which would disable the test asserts.
+foreach(TEST_TARGET
+    pace_analysis_tests
+    gpw_tests
+    season_analysis_tests
+    investment_tests
+    number_format_tests
+    wave_api_tests
+    chart_scale_tests
+    app_paths_tests
+    file_operations_tests
 )
+    if (MSVC)
+        target_compile_options(${TEST_TARGET} PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(${TEST_TARGET} PRIVATE -UNDEBUG)
+    endif()
+endforeach()

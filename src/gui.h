@@ -4,6 +4,8 @@
 struct ImFont;
 
 void ShowApplication();
+// call before shutdown.
+void SavePendingInputs();
 ImFont* GetUiBoldFont();
 ImFont* GetUiHeaderFont();
 ImFont* GetUiHeroFont();

@@ -8,7 +8,9 @@ extern "C" {
 #include "player_data.h"
 
 void analyze_player_data(Player *p, float *r_leader, float *r_colony, float *r_ta, float *r_castle);
-double colony_stats_calculation(Player *p);
+long double colony_stats_calculation(Player *p);
+// save rules only: loading stays more permissive.
+int player_values_follow_save_rules(const Player *p);
 
 #ifdef __cplusplus
 }

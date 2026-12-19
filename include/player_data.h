@@ -21,6 +21,8 @@ typedef struct {
 #define DEFAULT_LEADER_RATIO 0.045f
 #define DEFAULT_TOWN_ARCHER_RATIO 0.1f
 #define DEFAULT_CASTLE_RATIO 0.05f
+// app rule, not a game limit.
+#define PLAYER_TARGET_RATIO_MAX 10.0f
 
 typedef struct {
     long long wave;

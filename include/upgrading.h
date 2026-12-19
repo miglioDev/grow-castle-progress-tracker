@@ -14,13 +14,13 @@ typedef enum {
 } UnitType;
 
 typedef struct {
-	double quadratic;
-	double linear;
-	double constant;
+	long double quadratic;
+	long double linear;
+	long double constant;
 } UnitCostParameters;
 
 const UnitCostParameters *get_unit_cost_parameters(UnitType unit_type);
-double cost_function(UnitType unit_type, double level);
+long double cost_function(UnitType unit_type, long double level);
 
 #ifdef __cplusplus
 }

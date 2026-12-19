@@ -1,4 +1,7 @@
 #include "../include/player_stats.h"
+#include "../include/game_constants.h"
+
+#include <math.h>
 
 void analyze_player_data(Player *p, float *r_leader, float *r_colony, float *r_ta, float *r_castle)
 {
@@ -15,13 +18,28 @@ void analyze_player_data(Player *p, float *r_leader, float *r_colony, float *r_t
     (*r_castle) = (float)((double)p->castle_level / (double)p->wave);
 }
 
-double colony_stats_calculation(Player *p)
+long double colony_stats_calculation(Player *p)
 {
     if (!p) {
-        return 0.0;
+        return 0.0L;
     }
-    double gold;
-    gold = 4500.0 * (double)p->infinity_castle_level + 10000.0;
-    return gold;
+    return GAME_IC_BASE_PER_LEVEL * (long double)p->infinity_castle_level;
 }
 
+
+static int is_saveable_ratio(float ratio)
+{
+    return isfinite(ratio) && ratio > 0.0f && ratio <= PLAYER_TARGET_RATIO_MAX;
+}
+
+int player_values_follow_save_rules(const Player *p)
+{
+    if (!p) {
+        return 0;
+    }
+    return p->wave > 0 && p->infinity_castle_level > 0 && p->leader_level > 0
+        && p->town_archer_level > 0 && p->castle_level > 0
+        && is_saveable_ratio(p->recommended_ratios.leader)
+        && is_saveable_ratio(p->recommended_ratios.town_archer)
+        && is_saveable_ratio(p->recommended_ratios.castle);
+}

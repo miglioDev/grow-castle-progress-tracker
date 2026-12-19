@@ -759,6 +759,8 @@ static void RefreshPlayerData() {
     } else {
         g_data_loaded = true;
         g_player = {0};
+        // minimum of the wave field, otherwise it looks typed by the user and blocks the api wave.
+        g_player.wave = 1;
         g_player.recommended_ratios = (RecommendedRatios){
             DEFAULT_LEADER_RATIO,
             DEFAULT_TOWN_ARCHER_RATIO,
@@ -2299,7 +2301,7 @@ static void DrawWaveApiPanel() {
         const char* checkbox_label = "Update at launch";
         const float checkbox_width = ImGui::GetFrameHeight() + style.ItemInnerSpacing.x
             + ImGui::CalcTextSize(checkbox_label).x;
-        const float button_width = ImGui::CalcTextSize(ICON_ROTATE_LEFT "  Update Wave (60s)").x
+        const float button_width = ImGui::CalcTextSize(ICON_ROTATE_LEFT "  Update Wave (10s)").x
             + style.FramePadding.x * 2.0f;
         const float right_width = checkbox_width + style.ItemSpacing.x + button_width;
         const float right_x = row_start_x + row_width - right_width;

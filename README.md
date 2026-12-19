@@ -124,7 +124,7 @@ pace settings. Everything except the progress history is then saved in the new
 ## How to Use
 
 1. **Player Data**
-   - *(Optional)* Type your in-game name in the **In-game name** bar and press **Save**. From then on the app reads your current wave from the official Grow Castle API at launch. Untick **Update at launch** to turn it off, or press **Update Wave** (at most once a minute). Only the wave is read: your levels always come from what you save.
+   - *(Optional)* Type your in-game name in the **In-game name** bar and press **Save**. From then on the app reads your current wave from the official Grow Castle API at launch. Untick **Update at launch** to turn it off, or press **Update Wave** (at most once every 10 seconds). Only the wave is read: your levels always come from what you save.
    - Enter your wave and unit levels and press **Save Player Data**. One accurate snapshot per day gives better pace and downtime results than many rushed ones. A wrong snapshot can be removed right away with **Delete Last Saved Data**. Values of 0 or below cannot be saved.
    - Add custom heroes or towers in **Add Custom Unit** (name, target ratio, level). Update their levels in **Your Custom Units**.
 2. **Ratios** compare your current ratios with your targets and press **Save Ratios** after changing them. A target ratio of 0 counts as "not set": the results that need it are hidden until you set it. The Infinity Castle ratio is shown ×1000.

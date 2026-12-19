@@ -126,7 +126,7 @@ not shown until they are provided.
 
 With an in-game name saved in the **In-game name** bar at the top of Player
 Data, the application sends one background request at launch (and when
-**Update Wave** is pressed, at most once every 60 seconds) to the official
+**Update Wave** is pressed, at most once every 10 seconds) to the official
 Grow Castle season API:
 
 ```text

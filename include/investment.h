@@ -20,7 +20,6 @@ typedef enum {
     GOLD_POWER_INVALID_WAVE,
     GOLD_POWER_INVALID_PACE,
     GOLD_POWER_INVALID_TOTAL_GOLD,
-    GOLD_POWER_INVALID_SEASON_INCOME,
     GOLD_POWER_INVALID_SAVED_GOLD,
     GOLD_POWER_INVALID_TARGET_GOLD,
     GOLD_POWER_INVALID_SAVED_TAB_HOURS,
@@ -31,7 +30,7 @@ typedef struct {
     long double wave;
     long double waves_per_season;
     long double total_investment_gold;
-    long double gold_per_season;
+    long double gold_per_season; // not above 0 = not available
     int has_saved_gold;
     long double saved_gold;
     int has_target_gold;
@@ -45,6 +44,7 @@ typedef struct {
     long double current_power;
     long double future_power_without_spending;
     long double power_loss_per_season;
+    int has_season_income; // 0: power_gain and max_power are not available
     long double power_gain;
     long double max_power;
     long double max_power_gold_gap;

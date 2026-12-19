@@ -91,9 +91,9 @@ GoldPowerStatus calculate_gold_power_metrics(const GoldPowerInput *input, GoldPo
     long double current_power;
     long double future_power_without_spending;
     long double power_loss_per_season;
-    long double power_gain;
-    long double max_power;
-    long double max_power_gold_gap;
+    long double power_gain = 0.0L;
+    long double max_power = 0.0L;
+    long double max_power_gold_gap = 0.0L;
 
     if (!input || !metrics || !is_valid_positive(input->wave)) {
         return GOLD_POWER_INVALID_WAVE;
@@ -103,9 +103,6 @@ GoldPowerStatus calculate_gold_power_metrics(const GoldPowerInput *input, GoldPo
     }
     if (!is_valid_positive(input->total_investment_gold)) {
         return GOLD_POWER_INVALID_TOTAL_GOLD;
-    }
-    if (!is_valid_positive(input->gold_per_season)) {
-        return GOLD_POWER_INVALID_SEASON_INCOME;
     }
     if (input->has_saved_gold && (!isfinite(input->saved_gold) || input->saved_gold < 0.0L)) {
         return GOLD_POWER_INVALID_SAVED_GOLD;
@@ -125,12 +122,15 @@ GoldPowerStatus calculate_gold_power_metrics(const GoldPowerInput *input, GoldPo
         / (((long double)input->wave + input->waves_per_season)
             * ((long double)input->wave + input->waves_per_season) * K);
     power_loss_per_season = future_power_without_spending - current_power;
-    power_gain = (long double)input->gold_per_season
-        / (((long double)input->wave + input->waves_per_season)
-            * ((long double)input->wave + input->waves_per_season) * K);
-    max_power = (long double)input->gold_per_season
-        / ((long double)input->waves_per_season * K * input->wave * 2.0L);
-    max_power_gold_gap = (max_power - current_power) * wave_squared_factor;
+    metrics->has_season_income = is_valid_positive(input->gold_per_season) ? 1 : 0;
+    if (metrics->has_season_income) {
+        power_gain = (long double)input->gold_per_season
+            / (((long double)input->wave + input->waves_per_season)
+                * ((long double)input->wave + input->waves_per_season) * K);
+        max_power = (long double)input->gold_per_season
+            / ((long double)input->waves_per_season * K * input->wave * 2.0L);
+        max_power_gold_gap = (max_power - current_power) * wave_squared_factor;
+    }
     metrics->current_power = current_power;
     metrics->future_power_without_spending = future_power_without_spending;
     metrics->power_loss_per_season = power_loss_per_season;

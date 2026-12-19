@@ -192,6 +192,28 @@ static void testGoldPowerWithSavedTabHours() {
     assert(!metrics.has_power_with_saved_gold);
 }
 
+static void testGoldPowerWithoutSeasonIncome() {
+    GoldPowerInput input = {1000000.0, (double)kS1Pace, 2060440000000000.0, (double)kS1Income,
+        1, 500000000000000.0, 1, 4000000000000000.0};
+    GoldPowerMetrics with_income = {};
+    assert(calculate_gold_power_metrics(&input, &with_income) == GOLD_POWER_OK);
+    assert(with_income.has_season_income);
+
+    const long double unavailable[] = {0.0L, -1.0L, NAN};
+    for (const long double income : unavailable) {
+        input.gold_per_season = income;
+        GoldPowerMetrics metrics = {};
+        assert(calculate_gold_power_metrics(&input, &metrics) == GOLD_POWER_OK);
+        assert(!metrics.has_season_income);
+        assert(metrics.power_gain == 0.0L && metrics.max_power == 0.0L);
+        assert(metrics.current_power == with_income.current_power);
+        assert(metrics.power_with_saved_gold == with_income.power_with_saved_gold);
+        assert(metrics.power_loss_per_season == with_income.power_loss_per_season);
+        assert(metrics.power_loss_percent == with_income.power_loss_percent);
+        assert(metrics.target_power == with_income.target_power);
+    }
+}
+
 static void assertScenarioBalance(const SeasonInputs &inputs, long double expected_maintenance,
     long double expected_balance) {
     SeasonAnalysis season = {};
@@ -298,6 +320,7 @@ int main() {
     testS1RatioCostsUseModelPace();
     testS1GoldPowerAndDesiredGold();
     testGoldPowerWithSavedTabHours();
+    testGoldPowerWithoutSeasonIncome();
     testScenarioBalances();
     testProjectedWaveMatchesWphProjection();
     testRatioCostTotalsRejectInvalidInput();

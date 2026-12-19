@@ -1362,7 +1362,6 @@ static const char* GetGoldPowerStatusMessage(GoldPowerStatus status)
     case GOLD_POWER_INVALID_WAVE: return "Wave must be a finite value greater than zero.";
     case GOLD_POWER_INVALID_PACE: return "The selected WPH source must be a finite value greater than zero.";
     case GOLD_POWER_INVALID_TOTAL_GOLD: return "Total invested gold must be a finite value greater than zero.";
-    case GOLD_POWER_INVALID_SEASON_INCOME: return "Gold income per season must be a finite value greater than zero.";
     case GOLD_POWER_INVALID_SAVED_GOLD: return "Saved gold equivalent must be a finite value greater than or equal to zero.";
     case GOLD_POWER_INVALID_TARGET_GOLD: return "Desired gold target must be a finite value greater than or equal to zero.";
     case GOLD_POWER_INVALID_SAVED_TAB_HOURS: return "Saved TAB hours need a non-negative value and a valid pace (RWPH).";
@@ -1379,7 +1378,7 @@ static void DrawGoldPowerSection(long double total_investment, const HistoricalP
     const bool pace_results_available = g_pace_stats.isValid != 0;
     const bool use_calculated_season = g_economy.gp_use_calculated_income != 0;
     const bool selected_pace_available = use_calculated_season
-        ? (g_season_analysis.is_valid != 0 && g_season_analysis.has_gab != 0)
+        ? g_season_analysis.is_valid != 0
         : (g_economy.gp_pace_source == ECONOMY_PACE_HISTORICAL ? historical_pace_available : pace_results_available);
     const double selected_wph = g_economy.gp_pace_source == ECONOMY_PACE_HISTORICAL
         ? historical_stats.wavesPerHour
@@ -1422,7 +1421,7 @@ static void DrawGoldPowerSection(long double total_investment, const HistoricalP
                     income_text, season_pace_text);
             } else {
                 ImGui::TextColored(UiColors::Warning,
-                    "Save GPW samples (Investments tab) to calculate the season income used by Gold Power.");
+                    "Save GPW samples in Gold Per Wave below to see GP Gain and Max GP.");
             }
         } else {
             ImGui::TextColored(UiColors::Warning, "Complete valid Player Data and Season tab inputs to calculate Gold Power.");
@@ -1506,8 +1505,12 @@ static void DrawGoldPowerSection(long double total_investment, const HistoricalP
     if (selected_pace_available) {
         status = calculate_gold_power_metrics(&input, &metrics);
     }
+    const bool missing_gpw_samples = use_calculated_season && !g_season_analysis.has_gab;
+    const char* missing_income_text = missing_gpw_samples ? "Needs GPW samples" : "Needs season income";
     if (status != GOLD_POWER_OK) {
         ImGui::TextColored(UiColors::Warning, "%s", GetGoldPowerStatusMessage(status));
+    } else if (!metrics.has_season_income && !missing_gpw_samples) {
+        ImGui::TextColored(UiColors::Warning, "GP Gain and Max GP need a season income greater than zero.");
     }
 
     ImGui::Spacing();
@@ -1540,16 +1543,20 @@ static void DrawGoldPowerSection(long double total_investment, const HistoricalP
         FormatDisplayNumber(metrics.power_loss_per_season, ActiveUiSettings().decimal_places, metric_text, sizeof(metric_text));
         TableTextRightAligned(metric_text);
         ImGui::TableNextColumn();
-        FormatDisplayNumber(metrics.power_gain, ActiveUiSettings().decimal_places, metric_text, sizeof(metric_text));
-        TableTextRightAligned(metric_text);
+        if (metrics.has_season_income) {
+            FormatDisplayNumber(metrics.power_gain, ActiveUiSettings().decimal_places, metric_text, sizeof(metric_text));
+            TableTextRightAligned(metric_text);
+        } else TableTextRightAligned(missing_income_text, &UiColors::Muted);
         ImGui::TableNextColumn();
         if (metrics.has_target_power) {
             FormatDisplayNumber(metrics.target_power, ActiveUiSettings().decimal_places, metric_text, sizeof(metric_text));
             TableTextRightAligned(metric_text);
         } else ImGui::TextDisabled("-");
         ImGui::TableNextColumn();
-        FormatDisplayNumber(metrics.max_power, ActiveUiSettings().decimal_places, metric_text, sizeof(metric_text));
-        TableTextRightAligned(metric_text);
+        if (metrics.has_season_income) {
+            FormatDisplayNumber(metrics.max_power, ActiveUiSettings().decimal_places, metric_text, sizeof(metric_text));
+            TableTextRightAligned(metric_text);
+        } else TableTextRightAligned(missing_income_text, &UiColors::Muted);
 
         BeginHoverRow("##gp_row_gap", ImGui::GetTextLineHeight());
         ImGui::TextDisabled("-");
@@ -1568,11 +1575,13 @@ static void DrawGoldPowerSection(long double total_investment, const HistoricalP
         snprintf(loss_percent_text, sizeof(loss_percent_text), "%s%%", metric_text);
         TableTextRightAligned(loss_percent_text);
         ImGui::TableNextColumn();
-        FormatDisplayNumber(metrics.power_gain_percent * 100.0, ActiveUiSettings().decimal_places,
-            metric_text, sizeof(metric_text));
-        char gain_percent_text[72];
-        snprintf(gain_percent_text, sizeof(gain_percent_text), "%s%%", metric_text);
-        TableTextRightAligned(gain_percent_text);
+        if (metrics.has_season_income) {
+            FormatDisplayNumber(metrics.power_gain_percent * 100.0, ActiveUiSettings().decimal_places,
+                metric_text, sizeof(metric_text));
+            char gain_percent_text[72];
+            snprintf(gain_percent_text, sizeof(gain_percent_text), "%s%%", metric_text);
+            TableTextRightAligned(gain_percent_text);
+        } else ImGui::TextDisabled("-");
         ImGui::TableNextColumn();
         if (metrics.has_target_gold_gap) {
             FormatCompactGoldValue(metrics.target_gold_gap, gold_gap_text, sizeof(gold_gap_text));
@@ -1585,10 +1594,12 @@ static void DrawGoldPowerSection(long double total_investment, const HistoricalP
             }
         } else ImGui::TextDisabled("-");
         ImGui::TableNextColumn();
-        FormatCompactGoldValue(metrics.max_power_gold_gap, gold_gap_text, sizeof(gold_gap_text));
-        char max_gap_display[80];
-        snprintf(max_gap_display, sizeof(max_gap_display), "%s Gold", gold_gap_text);
-        TableTextRightAligned(max_gap_display);
+        if (metrics.has_season_income) {
+            FormatCompactGoldValue(metrics.max_power_gold_gap, gold_gap_text, sizeof(gold_gap_text));
+            char max_gap_display[80];
+            snprintf(max_gap_display, sizeof(max_gap_display), "%s Gold", gold_gap_text);
+            TableTextRightAligned(max_gap_display);
+        } else ImGui::TextDisabled("-");
         ImGui::EndTable();
     }
     ImGui::EndDisabled();

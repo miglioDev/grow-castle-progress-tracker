@@ -301,9 +301,12 @@ desired_gold_gap  = (gp_desired - gp) * (wave^2 * K)
 ```
 
 The first table row shows the GP values; the second the gold gaps, or the
-loss/gain percentage for the last two columns. A negative desired gold gap
-means the target has already been exceeded. With the Season Model income,
-Gold Power needs saved GPW samples (see [GAB without GPW samples](#how-gab-tab-and-fab-are-modelled)).
+loss/gain percentage for GP Loss and GP Gain. A negative desired gold gap means
+the target has already been exceeded.
+
+Only GP Gain and Max GP use the season income. Without it they show what is
+missing, and the other values are still calculated. With the Season Model
+income, they need saved GPW samples (see [GAB without GPW samples](#how-gab-tab-and-fab-are-modelled)).
 
 ---
 
@@ -392,9 +395,8 @@ TAB and FAB are exclusive modes over the same wave hours, so
 override is capped at `uptime_h`. RC are not part of the model.
 
 GAB gold needs **saved GPW samples** (Investments tab). Without them the GAB,
-the total income, the income shares, the season surplus / deficit and the
-Gold Power based on the season income are not shown; the other sources still
-are.
+the total income, the income shares, the season surplus / deficit and, in Gold
+Power, GP Gain and Max GP are not shown; everything else still is.
 
 ### Season pace
 
